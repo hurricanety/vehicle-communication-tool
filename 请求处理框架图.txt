@@ -1,0 +1,61 @@
+# 车载通信工具请求处理框架图
+
+```
+客户端请求 → REST API控制器 → 业务服务层 → 消息路由引擎 → 协议处理器 → 目标设备
+      ↑                                    ↓
+      └────────────────────────────────────┘
+                异步响应/回调
+
+## 详细流程说明
+
+### 1. 请求接收阶段  
+客户端发起HTTP请求 → Spring MVC框架拦截 → 对应API控制器处理
+
+主要控制器：
+- MessageApiController (/api/messages/*)
+- ConfigApiController (/api/configs/*)
+- AutomationApiController (/api/automation/*)
+
+### 2. 业务处理阶段
+控制器调用对应服务层处理业务逻辑：
+- 消息发送/接收：MessageRouter
+- 配置管理：ConfigService、ConfigManager
+- 自动化测试：AutomationService、ScriptExecutor
+
+### 3. 消息路由阶段
+MessageRouter作为核心组件：
+- 接收消息并放入出站队列
+- 线程池异步处理出站消息
+- 根据协议类型路由到对应ProtocolHandler
+- 处理入站响应消息
+
+### 4. 协议处理阶段
+各协议处理器实现ProtocolHandler接口：
+- SOME/IP协议：SomeIpProtocolHandler
+- DDS协议：DdsProtocolHandler
+- 负责协议特定的消息编码/解码和传输
+
+### 5. 网络传输阶段
+使用Netty框架处理底层网络通信：
+- 建立TCP连接
+- 消息的发送和接收
+- 连接状态管理
+
+### 6. 响应处理阶段
+- 收到响应后通过回调机制返回
+- 消息状态更新和日志记录
+- 响应结果返回给客户端
+
+## 组件交互流程图
+
+客户端 → REST API → MessageRouter → ProtocolHandler → 外部设备
+     ↓                 ↑              ↑
+     └─────────────────┘              │
+                WebSocket实时推送      │
+                                      │
+     ┌─────────────────────────────────┘
+     ↓
+消息历史记录 → 数据库存储
+     ↓
+统计和分析
+```

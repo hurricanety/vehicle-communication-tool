@@ -1,0 +1,45 @@
+@startuml 请求处理时序图
+
+skinparam backgroundColor white
+skinparam handwritten false
+skinparam monochrome false
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 14
+skinparam arrowColor #2E8B57
+skinparam noteBackgroundColor #E8F5E9
+skinparam noteBorderColor #2E8B57
+
+actor "客户端" as Client
+participant "MessageApiController" as Controller
+participant "MessageRouter" as Router
+participant "协议处理器" as ProtocolHandler
+participant "Netty网络层" as Netty
+participant "车载设备" as Device
+participant "WebSocket推送" as WebSocket
+
+== 请求发送阶段 ==
+Client->>Controller: POST /api/messages/send
+Controller->>Controller: 设置消息ID和时间戳
+Controller->>Router: sendMessage(message)
+note right: 同步调用，立即返回
+Router->>Router: 将消息放入出站队列
+Router-->>Controller: 返回CompletableFuture
+Controller-->>Client: HTTP 200 OK {success: true, messageId: "..."}
+
+== 异步处理阶段 ==
+Router->>Router: 线程池处理出站队列
+Router->>ProtocolHandler: 根据协议类型路由
+ProtocolHandler->>Netty: 消息编码和发送
+Netty->>Device: 网络传输消息
+
+== 响应处理阶段 ==
+Device-->>Netty: 返回响应消息
+Netty-->>ProtocolHandler: 消息解码
+ProtocolHandler-->>Router: 入站消息处理
+Router->>Router: 更新消息状态
+Router->>WebSocket: 推送消息状态更新
+WebSocket-->>Client: WebSocket通知
+Router-->>Controller: 可选的响应回调
+
+@enduml

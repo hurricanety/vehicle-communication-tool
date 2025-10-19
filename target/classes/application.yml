@@ -1,0 +1,85 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /vehicle-communication
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:vehicle_communication_db
+    driverClassName: org.h2.Driver
+    username: sa
+    password: password
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate: 
+        format_sql: true
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        trace: false
+        web-allow-others: false
+
+logging:
+  level:
+    root: INFO
+    com.vehicle.communication: DEBUG
+    org.springframework: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/vehicle-communication.log
+
+# 应用配置
+vehicle:
+  communication:
+    # 消息队列配置
+    message-queue:
+      inbound-capacity: 10000
+      outbound-capacity: 10000
+    # 线程池配置
+    thread-pool:
+      core-size: 10
+      max-size: 50
+      queue-capacity: 1000
+      keep-alive-seconds: 60
+    # SOME/IP配置
+    someip:
+      default-port: 30490
+      max-frame-size: 1500
+      connection-timeout: 5000
+    # DDS配置
+    dds:
+      default-domain: 0
+      default-participant-name: VehicleCommunicationTool
+    # 诊断配置
+    diagnostic:
+      packet-capture:
+        enabled: true
+        buffer-size: 10000
+      log-viewer:
+        max-entries: 10000
+      alert-system:
+        enabled: true
+        allow-duplicate: false
+    # 自动化测试配置
+    automation:
+      script-executor:
+        timeout-seconds: 300
+      recording:
+        max-size-mb: 100
+    # REST API配置
+    rest-api:
+      cors:
+        enabled: true
+        allowed-origins: "*"
+        allowed-methods: "GET, POST, PUT, DELETE, OPTIONS"
+        allowed-headers: "*"

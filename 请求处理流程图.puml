@@ -1,0 +1,77 @@
+@startuml 车载通信工具请求处理流程图
+
+skinparam backgroundColor white
+skinparam handwritten false
+skinparam monochrome false
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 14
+skinparam arrowColor #2E8B57
+skinparam activityBorderColor #2E8B57
+skinparam activityBackgroundColor #E8F5E9
+
+!define RECTANGLE class
+!define DATABASE database
+
+' 组件定义
+RECTANGLE "客户端" as Client
+RECTANGLE "REST API控制器" as ApiController
+RECTANGLE "业务服务层" as ServiceLayer
+RECTANGLE "消息路由引擎" as MessageRouter
+RECTANGLE "协议处理器" as ProtocolHandler
+RECTANGLE "网络通信层" as NetworkLayer
+RECTANGLE "WebSocket推送" as WebSocket
+DATABASE "消息历史数据库" as MessageDb
+
+' 主要控制器
+RECTANGLE "MessageApiController" as MessageController
+RECTANGLE "ConfigApiController" as ConfigController
+RECTANGLE "AutomationApiController" as AutomationController
+
+' 主要服务
+RECTANGLE "ConfigService" as ConfigService
+RECTANGLE "AutomationService" as AutomationService
+RECTANGLE "ScriptExecutor" as ScriptExecutor
+
+' 协议处理器实现
+RECTANGLE "SomeIpProtocolHandler" as SomeIpHandler
+RECTANGLE "DdsProtocolHandler" as DdsHandler
+
+' 外部系统
+RECTANGLE "车载ECU/设备" as VehicleDevice
+
+' 主流程
+Client --> ApiController: HTTP请求
+ApiController --> ServiceLayer: 调用业务服务
+ServiceLayer --> MessageRouter: 消息处理请求
+MessageRouter --> ProtocolHandler: 根据协议路由消息
+ProtocolHandler --> NetworkLayer: 编码/发送消息
+NetworkLayer --> VehicleDevice: 网络传输
+VehicleDevice --> NetworkLayer: 响应
+NetworkLayer --> ProtocolHandler: 解码/接收消息
+ProtocolHandler --> MessageRouter: 处理响应消息
+MessageRouter --> ServiceLayer: 回调/异步响应
+ServiceLayer --> ApiController: 处理结果
+ApiController --> Client: HTTP响应
+
+' 控制器与服务层连接
+ApiController -[hidden]-> MessageController
+ApiController -[hidden]-> ConfigController
+ApiController -[hidden]-> AutomationController
+
+MessageController --> MessageRouter
+ConfigController --> ConfigService
+AutomationController --> AutomationService
+AutomationService --> ScriptExecutor
+AutomationService --> MessageRouter
+
+' 消息路由与协议处理器连接
+MessageRouter --> SomeIpHandler
+MessageRouter --> DdsHandler
+
+' 异步通知流程
+MessageRouter ..> WebSocket: 实时推送消息状态
+WebSocket ..> Client: WebSocket消息
+MessageRouter ..> MessageDb: 存储消息历史
+
+@enduml
